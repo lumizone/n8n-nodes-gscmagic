@@ -10,7 +10,7 @@ import {
 	toIsoDay,
 } from '../nodes/GscMagic/shared/operations.ts';
 
-test('every operation maps to the intended MCP tool', () => {
+test('every operation maps to the intended GSC Magic tool', () => {
 	assert.deepEqual(
 		Object.fromEntries(OPERATIONS.map((op) => [op.value, op.tool])),
 		{

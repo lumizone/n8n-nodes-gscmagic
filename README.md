@@ -2,7 +2,7 @@
 
 An n8n community node for [GSC Magic](https://gscmagic.com): Google Search Console reports and analytics inside your n8n workflows. Setup guide: [gscmagic.com/integrations/n8n](https://gscmagic.com/integrations/n8n). Package: [npmjs.com/package/n8n-nodes-gscmagic](https://www.npmjs.com/package/n8n-nodes-gscmagic).
 
-The node talks to the hosted GSC Magic MCP endpoint over plain HTTPS (JSON-RPC 2.0). It has no runtime dependencies and every operation is read-only.
+The node talks to the GSC Magic REST API (`https://api.gscmagic.com/v1`) over plain HTTPS. It has no runtime dependencies and every operation is read-only.
 
 ## Features
 
@@ -28,9 +28,9 @@ After n8n verification the node can also be installed straight from the node pan
 
 1. Sign in to [app.gscmagic.com](https://app.gscmagic.com), open **Connect** and create an **Access token**. A read-only token with an expiry date is recommended.
 2. In n8n create a **GSC Magic API** credential and paste the token (it starts with `gsm_`).
-3. Leave **Endpoint** as `https://mcp.gscmagic.com/mcp` unless you test against your own installation. Remote endpoints must use HTTPS; plain HTTP is accepted only for `localhost`, `127.0.0.1` and `[::1]`.
+3. Leave **API URL** as `https://api.gscmagic.com` unless you test against your own installation. Remote addresses must use HTTPS; plain HTTP is accepted only for `localhost`, `127.0.0.1` and `[::1]`. A credential saved by version 0.1.x with `https://mcp.gscmagic.com/mcp` keeps working: the node maps it to the API address.
 
-The credential test lists the available tools (it does not count against your plan), so a wrong, expired or revoked token fails right away. n8n shows its generic "Unauthorized" there; when you run the node, a rejected token gets a plain-language message.
+The credential test lists the available tools with `GET /v1/tools` (it does not count against your plan), so a wrong, expired or revoked token fails right away. n8n shows its generic "Unauthorized" there; when you run the node, a rejected token gets a plain-language message.
 
 ## Operations
 
@@ -43,7 +43,7 @@ The credential test lists the available tools (it does not count against your pl
 | Content Decay | `report_content_decay` | Site, Date Range, Minimum Clicks, Minimum Drop (%), Limit |
 | Index Health | `report_index_health` | Site, Sitemap URL (optional), Max URLs |
 | Inspect URL | `gsc_inspect_url` | Site, URL, Language Code |
-| Call Any Tool | any tool from `tools/list` | Tool, Arguments (JSON) |
+| Call Any Tool | any tool from `GET /v1/tools` | Tool, Arguments (JSON) |
 
 **Site** accepts a property from the list (`sc-domain:example.com`, `https://example.com/`) or any domain or URL that GSC Magic can match to one of your properties.
 
@@ -70,7 +70,7 @@ The summary object is not part of the items in that mode, so keep a second branc
 ### Errors
 
 - A wrong, expired or revoked token stops the node with: *GSC Magic rejected the access token (wrong, expired or revoked). Create a new token in the dashboard > Connect > Access tokens.*
-- Errors reported by GSC Magic, such as a plan limit, an unknown property or a Google API error, are shown unchanged.
+- Errors reported by GSC Magic, such as a plan limit, an unknown property or a Google API error, are shown with the API's message and HTTP status. When the API sends `Retry-After` (rate and plan limits), the error description says how many seconds to wait.
 - With **Continue On Fail** the item carries an `error` field and stays linked to its input item.
 - The token is never written to the output or to error messages.
 
@@ -87,10 +87,11 @@ Import the files from `examples/` into n8n:
 
 ## Alternative: MCP Client Tool
 
-If you only need GSC Magic inside an AI agent, n8n's built-in **MCP Client Tool** works too: endpoint `https://mcp.gscmagic.com/mcp`, transport HTTP Streamable, authentication Bearer with the same `gsm_` token. This package is for classic workflows with typed fields, split items and binary charts.
+If you only need GSC Magic inside an AI agent, n8n's built-in **MCP Client Tool** works too: endpoint `https://mcp.gscmagic.com/mcp`, transport HTTP Streamable, authentication Bearer with the same `gsm_` token. This package is for classic workflows with typed fields, split items and binary charts, and uses the REST API address instead.
 
 ## Compatibility
 
+- Needs a GSC Magic server with the REST API (`/v1`). The hosted service has it; a self-hosted server must run a release that includes `/v1`.
 - Tested against n8n 2.45.3 (n8n Nodes API version 1).
 - Node.js 20.19 through 24.
 
@@ -105,7 +106,7 @@ npm run build
 npm run dev
 ```
 
-Requirements: Node.js 22.22 or newer for development and npm 11 or newer. The tests cover request building, JSON and SSE parsing, result extraction, error mapping, argument mapping, splitting, UI metadata and the example workflows.
+Requirements: Node.js 22.22 or newer for development and npm 11 or newer. The tests cover request building, URL normalisation (including addresses saved by 0.1.x), result extraction, error mapping, argument mapping, splitting, UI metadata and the example workflows.
 
 ## Publishing (maintainers)
 
@@ -130,7 +131,7 @@ npm pack --dry-run
 - The access token is stored as an n8n password credential and sent as a Bearer header.
 - Redirects are refused and credentials are not sent cross-origin.
 - Requests time out after 30 seconds (tool list) or 120 seconds (tool calls).
-- Remote endpoints must use HTTPS.
+- Remote API addresses must use HTTPS.
 - No runtime dependencies, no environment variable access, no filesystem access.
 
 Report security issues privately to `contact@gscmagic.com`.

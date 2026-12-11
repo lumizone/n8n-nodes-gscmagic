@@ -9,7 +9,6 @@ import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workf
 
 import { fieldProperties, operationProperty } from './descriptions';
 import { getTools, siteSearch } from './methods/loadOptions';
-import { McpError } from './shared/mcp';
 import { buildToolArguments, getOperation, splitRows } from './shared/operations';
 import { callTool } from './shared/transport';
 
@@ -44,11 +43,7 @@ function toNodeError(
 	index: number,
 ): NodeApiError | NodeOperationError {
 	if (error instanceof NodeApiError || error instanceof NodeOperationError) return error;
-	const node = context.getNode();
-	if (error instanceof McpError) {
-		return new NodeOperationError(node, error.message, { itemIndex: index });
-	}
-	return new NodeOperationError(node, error as Error, { itemIndex: index });
+	return new NodeOperationError(context.getNode(), error as Error, { itemIndex: index });
 }
 
 export class GscMagic implements INodeType {
@@ -105,8 +100,8 @@ export class GscMagic implements INodeType {
 						json: outputs[i],
 						pairedItem: { item: index },
 					};
-					if (i === 0 && result.images.length > 0) {
-						const image = result.images[0];
+					if (i === 0 && result.image) {
+						const image = result.image;
 						entry.binary = {
 							chart: await this.helpers.prepareBinaryData(
 								Buffer.from(image.data, 'base64'),

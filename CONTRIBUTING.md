@@ -27,4 +27,4 @@ npm run dev
 
 ## API behavior
 
-The node is a thin adapter for the GSC Magic MCP endpoint (`tools/call` and `tools/list`). When a tool's arguments change in GSC Magic, update `nodes/GscMagic/shared/operations.ts` and its tests.
+The node is a thin adapter for the GSC Magic REST API (`GET /v1/tools` and `POST /v1/tools/{name}`, errors as `{ error, message }`). The wire helpers live in `nodes/GscMagic/shared/api.ts`; keep the URL normalisation there and the inline expression of the credential test in step (a test checks both). When a tool's arguments change in GSC Magic, update `nodes/GscMagic/shared/operations.ts` and its tests.

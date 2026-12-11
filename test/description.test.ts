@@ -5,6 +5,7 @@ import test from 'node:test';
 
 import { GscMagicApi } from '../credentials/GscMagicApi.credentials.ts';
 import { GscMagic } from '../nodes/GscMagic/GscMagic.node.ts';
+import { normalizeApiUrl } from '../nodes/GscMagic/shared/api.ts';
 
 const node = new GscMagic();
 const credential = new GscMagicApi();
@@ -17,18 +18,52 @@ test('credential stores the token as a secret and sends it as a Bearer header', 
 		Authorization: '=Bearer {{$credentials.accessToken}}',
 	});
 	const endpoint = credential.properties.find((p) => p.name === 'endpoint');
-	assert.equal(endpoint?.default, 'https://mcp.gscmagic.com/mcp');
+	assert.equal(endpoint?.default, 'https://api.gscmagic.com');
+	assert.equal(endpoint?.displayName, 'API URL');
 });
 
-test('credential has a declarative test that lists the tools from the configured endpoint', () => {
+test('credential has a declarative test that lists the tools from the configured API URL', () => {
 	const request = credential.test.request;
-	assert.equal(request.baseURL, '={{$credentials.endpoint}}');
-	assert.equal(request.method, 'POST');
-	assert.deepEqual(request.body, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
-	assert.equal(request.headers?.Accept, 'application/json, text/event-stream');
+	assert.equal(
+		request.baseURL,
+		'={{$credentials.endpoint.trim().replace(/\\/+$/, "").replace(/\\/(mcp|v1)$/i, "").replace(/\\/\\/mcp\\.gscmagic\\.com/i, "//api.gscmagic.com")}}',
+	);
+	assert.equal(request.url, '/v1/tools');
+	assert.equal(request.method, 'GET');
+	assert.equal(request.body, undefined);
 	assert.equal(request.disableFollowRedirect, true);
 	const entry = node.description.credentials?.find((c) => c.name === 'gscMagicApi');
 	assert.equal(entry?.testedBy, undefined);
+});
+
+test('the credential test expression normalises saved URLs like the node does', () => {
+	// Applies the expression's own .trim() and .replace(/re/flags, "text") chain (no eval: the n8n lint forbids it).
+	const expression = String(credential.test.request.baseURL);
+	const prefix = '={{$credentials.endpoint.trim()';
+	assert.ok(expression.startsWith(prefix) && expression.endsWith('}}'));
+	const chain = expression.slice(prefix.length, -2);
+	const step = /\.replace\(\/((?:\\.|[^/\\])+)\/([a-z]*), "([^"]*)"\)/gy;
+	const replacements: Array<[RegExp, string]> = [];
+	let consumed = 0;
+	for (let m = step.exec(chain); m; m = step.exec(chain)) {
+		replacements.push([new RegExp(m[1], m[2]), m[3]]);
+		consumed = step.lastIndex;
+	}
+	assert.equal(consumed, chain.length, 'the expression is only trim() and replace() calls');
+	assert.equal(replacements.length, 3);
+	const evaluate = ({ endpoint }: { endpoint: string }) =>
+		replacements.reduce((value, [re, text]) => value.replace(re, text), endpoint.trim());
+	for (const endpoint of [
+		'https://mcp.gscmagic.com/mcp',
+		' https://mcp.gscmagic.com/mcp/ ',
+		'https://MCP.gscmagic.com/mcp',
+		'https://api.gscmagic.com',
+		'https://api.gscmagic.com/v1/',
+		'https://x.example/mcp',
+		'http://127.0.0.1:8787/mcp',
+	]) {
+		assert.equal(evaluate({ endpoint }), normalizeApiUrl(endpoint), endpoint);
+	}
 });
 
 test('node is a usable AI tool and exposes exactly the reviewed operations', () => {

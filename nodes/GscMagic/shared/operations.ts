@@ -14,7 +14,7 @@ export interface OperationSpec {
 	name: string;
 	action: string;
 	description: string;
-	/** MCP tool this operation calls. Empty for Call Any Tool. */
+	/** GSC Magic tool this operation calls. Empty for Call Any Tool. */
 	tool: string;
 	/** True when the tool accepts `chart: true`. */
 	chart: boolean;
@@ -184,7 +184,7 @@ function int(value: unknown, label: string, min: number, max: number, fallback: 
 	return n;
 }
 
-/** Maps n8n node parameters to the argument object of the MCP tool behind the operation. */
+/** Maps n8n node parameters to the argument object of the GSC Magic tool behind the operation. */
 export function buildToolArguments(operation: string, params: IDataObject): Record<string, unknown> {
 	const op = getOperation(operation);
 	const chart = op.chart && params.includeChart === true ? { chart: true } : {};

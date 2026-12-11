@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.2.0 - Unreleased
+
+### Changed
+
+- The node now uses the GSC Magic REST API (`GET /v1/tools`, `POST /v1/tools/{name}`) instead of the MCP endpoint (JSON-RPC over Streamable HTTP). The JSON-RPC and SSE code is gone.
+- The credential field **Endpoint** is now **API URL**, with the default `https://api.gscmagic.com`. Its internal name is unchanged.
+- API errors become n8n errors with the API's message and HTTP status; rate and plan limits show `Retry-After` in the error description.
+
+### Migration
+
+- Saved credentials migrate automatically: a trailing `/mcp` is dropped and `mcp.gscmagic.com` maps to `api.gscmagic.com`, in the node and in the credential test. Node operations and their fields are unchanged, so existing workflows run as they are.
+- Self-hosted servers must run a GSC Magic release that has the REST API (`/v1`); older servers stop working with this version.
+
 ## 0.1.2 - 2026-11-08
 
 ### Fixed

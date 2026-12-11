@@ -26,13 +26,14 @@ export class GscMagicApi implements ICredentialType {
 				'Token starting with gsm_. Create it in app.gscmagic.com under Connect, then Access tokens. A read-only token with an expiry date is recommended.',
 		},
 		{
-			displayName: 'Endpoint',
+			// Internal name kept from 0.1.x so saved credentials keep working.
+			displayName: 'API URL',
 			name: 'endpoint',
 			type: 'string',
-			default: 'https://mcp.gscmagic.com/mcp',
+			default: 'https://api.gscmagic.com',
 			required: true,
 			description:
-				'GSC Magic MCP endpoint. Change it only for self-hosted installations or local testing.',
+				'GSC Magic API address. Change it only for self-hosted installations or local testing. An address saved by an older version (https://mcp.gscmagic.com/mcp) keeps working.',
 		},
 	];
 
@@ -46,16 +47,17 @@ export class GscMagicApi implements ICredentialType {
 	};
 
 	// Lists the tools (does not count against the plan). A bad token shows n8n's generic "Unauthorized".
+	// The baseURL repeats the node's URL normalisation inline (a credential file cannot import node code):
+	// trailing slashes and a trailing /mcp or /v1 are dropped, and the hosted MCP host maps to the API host.
 	test: ICredentialTestRequest = {
 		request: {
-			baseURL: '={{$credentials.endpoint}}',
-			url: '',
-			method: 'POST',
+			baseURL:
+				'={{$credentials.endpoint.trim().replace(/\\/+$/, "").replace(/\\/(mcp|v1)$/i, "").replace(/\\/\\/mcp\\.gscmagic\\.com/i, "//api.gscmagic.com")}}',
+			url: '/v1/tools',
+			method: 'GET',
 			headers: {
-				Accept: 'application/json, text/event-stream',
-				'Content-Type': 'application/json',
+				Accept: 'application/json',
 			},
-			body: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
 			json: true,
 			disableFollowRedirect: true,
 		},
