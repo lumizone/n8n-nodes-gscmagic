@@ -122,12 +122,20 @@ async function send(
 	return response.body;
 }
 
-/** A 2xx body that is not the documented shape becomes a NodeApiError too. */
+export const UNREADABLE_RESPONSE_MESSAGE =
+	'GSC Magic answered, but the node could not read the answer. Check that the API URL in the credential points to a GSC Magic API.';
+
+/**
+ * A 2xx body that is not the documented shape. It is not an HTTP failure, so it carries no HTTP code: a NodeApiError
+ * with `httpCode: '200'` would read as "the API refused the call".
+ */
 function readOrFail<T>(context: GscMagicFunctions, read: () => T, itemIndex?: number): T {
 	try {
 		return read();
 	} catch (error) {
-		if (error instanceof ApiError) throw apiFailure(context, error, '', itemIndex);
+		if (error instanceof ApiError) {
+			throw new NodeOperationError(context.getNode(), UNREADABLE_RESPONSE_MESSAGE, { itemIndex });
+		}
 		throw new NodeOperationError(context.getNode(), error as Error, { itemIndex });
 	}
 }
@@ -138,6 +146,11 @@ export async function callTool(
 	args: Record<string, unknown>,
 	itemIndex?: number,
 ): Promise<ToolResult> {
+	// "." and ".." would be resolved as path segments and reach another endpoint than /v1/tools/{name}.
+	const trimmed = name.trim();
+	if (trimmed === '' || trimmed === '.' || trimmed === '..') {
+		throw new NodeOperationError(this.getNode(), 'Tool name required', { itemIndex });
+	}
 	const body = await send.call(
 		this,
 		'POST',

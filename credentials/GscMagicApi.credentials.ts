@@ -33,7 +33,7 @@ export class GscMagicApi implements ICredentialType {
 			default: 'https://api.gscmagic.com',
 			required: true,
 			description:
-				'GSC Magic API address. Change it only for self-hosted installations or local testing. An address saved by an older version (https://mcp.gscmagic.com/mcp) keeps working.',
+				'GSC Magic API address. Change it only for self-hosted installations or local testing. An address saved by an older version (https://mcp.gscmagic.com/mcp) keeps working. Remote addresses must use HTTPS: the node refuses others, but the credential test cannot check this.',
 		},
 	];
 
@@ -49,6 +49,11 @@ export class GscMagicApi implements ICredentialType {
 	// Lists the tools (does not count against the plan). A bad token shows n8n's generic "Unauthorized".
 	// The baseURL repeats the node's URL normalisation inline (a credential file cannot import node code):
 	// trailing slashes and a trailing /mcp or /v1 are dropped, and the hosted MCP host maps to the API host.
+	// Known divergences from normalizeApiUrl (test/description.test.ts lists them as documented exceptions):
+	// - a URL with a query or hash keeps it here (the test request then fails); the node drops both;
+	// - a lookalike host that contains "mcp.gscmagic.com" (e.g. mcp.gscmagic.com.example.net) is rewritten here to
+	//   api.gscmagic.com.example.net; the node keeps the host as typed. Neither is GSC Magic.
+	// The expression cannot refuse a non-HTTPS address either; the node refuses non-HTTPS remote URLs when it runs.
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL:

@@ -64,6 +64,16 @@ test('the credential test expression normalises saved URLs like the node does', 
 	]) {
 		assert.equal(evaluate({ endpoint }), normalizeApiUrl(endpoint), endpoint);
 	}
+	// Documented exceptions (see the comment next to the expression and CONTRIBUTING.md): the expression has no URL
+	// parser, so it keeps a query or hash, and rewrites a lookalike host that merely contains mcp.gscmagic.com.
+	const exceptions: Array<[string, string, string]> = [
+		['https://x.example/mcp?x=1#y', 'https://x.example/mcp?x=1#y', 'https://x.example'],
+		['https://mcp.gscmagic.com.example.net/mcp', 'https://api.gscmagic.com.example.net', 'https://mcp.gscmagic.com.example.net'],
+	];
+	for (const [endpoint, expression, node] of exceptions) {
+		assert.equal(evaluate({ endpoint }), expression, endpoint);
+		assert.equal(normalizeApiUrl(endpoint), node, endpoint);
+	}
 });
 
 test('node is a usable AI tool and exposes exactly the reviewed operations', () => {

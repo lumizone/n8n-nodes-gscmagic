@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { NodeApiError } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 
 import { GscMagic } from '../nodes/GscMagic/GscMagic.node.ts';
 import { getTools, siteSearch } from '../nodes/GscMagic/methods/loadOptions.ts';
+import { UNREADABLE_RESPONSE_MESSAGE, callTool } from '../nodes/GscMagic/shared/transport.ts';
 
 const TOKEN = 'gsm_super_secret_token';
 
@@ -183,6 +184,33 @@ test('a non-JSON error page gets a readable message', async () => {
 		assert.match(e.message, /HTTP 502/);
 		return true;
 	});
+});
+
+test('an unreadable 2xx body is a clear error without a misleading HTTP code', async () => {
+	const { ctx } = context({ operation: 'listSites' }, () => ({ statusCode: 200, body: '<html>Login page</html>' }));
+	await assert.rejects(run(ctx), (e: Error) => {
+		assert.ok(!(e instanceof NodeApiError));
+		assert.ok(e instanceof NodeOperationError);
+		assert.equal(e.message, UNREADABLE_RESPONSE_MESSAGE);
+		assert.equal((e as { httpCode?: unknown }).httpCode, undefined);
+		return true;
+	});
+});
+
+test('callTool refuses an empty tool name and "." / ".." before any request', async () => {
+	const { ctx, calls } = context({}, () => ok([]));
+	for (const name of ['', '   ', '.', '..']) {
+		await assert.rejects(callTool.call(ctx as never, name, {}), (e: Error) => {
+			assert.ok(e instanceof NodeOperationError, JSON.stringify(name));
+			assert.match(e.message, /Tool name required/);
+			return true;
+		});
+	}
+	assert.equal(calls.length, 0);
+	// through the node, Call Any Tool with ".." stops the same way
+	const node = context({ operation: 'callAnyTool', tool: '..', argumentsJson: '{}', splitIntoItems: false }, () => ok([]));
+	await assert.rejects(run(node.ctx), /Tool name required/);
+	assert.equal(node.calls.length, 0);
 });
 
 test('network failures are redacted', async () => {

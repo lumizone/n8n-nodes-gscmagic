@@ -30,7 +30,7 @@ After n8n verification the node can also be installed straight from the node pan
 2. In n8n create a **GSC Magic API** credential and paste the token (it starts with `gsm_`).
 3. Leave **API URL** as `https://api.gscmagic.com` unless you test against your own installation. Remote addresses must use HTTPS; plain HTTP is accepted only for `localhost`, `127.0.0.1` and `[::1]`. A credential saved by version 0.1.x with `https://mcp.gscmagic.com/mcp` keeps working: the node maps it to the API address.
 
-The credential test lists the available tools with `GET /v1/tools` (it does not count against your plan), so a wrong, expired or revoked token fails right away. n8n shows its generic "Unauthorized" there; when you run the node, a rejected token gets a plain-language message.
+The credential test lists the available tools with `GET /v1/tools` (it does not count against your plan), so a wrong, expired or revoked token fails right away. n8n shows its generic "Unauthorized" there; when you run the node, a rejected token gets a plain-language message. The credential test cannot enforce HTTPS; the node itself refuses a remote API URL that does not use HTTPS.
 
 ## Operations
 
