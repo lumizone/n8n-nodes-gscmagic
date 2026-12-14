@@ -33,7 +33,7 @@ export class GscMagicApi implements ICredentialType {
 			default: 'https://api.gscmagic.com',
 			required: true,
 			description:
-				'GSC Magic API address. Change it only for self-hosted installations or local testing. An address saved by an older version (https://mcp.gscmagic.com/mcp) keeps working. Remote addresses must use HTTPS: the node refuses others, but the credential test cannot check this.',
+				'GSC Magic API address. Change it only for self-hosted installations or local testing. An address saved by an older version (https://mcp.gscmagic.com/mcp) keeps working. Remote addresses must use HTTPS: the node refuses others, and the credential test switches them to HTTPS.',
 		},
 	];
 
@@ -53,11 +53,12 @@ export class GscMagicApi implements ICredentialType {
 	// - a URL with a query or hash keeps it here (the test request then fails); the node drops both;
 	// - a lookalike host that contains "mcp.gscmagic.com" (e.g. mcp.gscmagic.com.example.net) is rewritten here to
 	//   api.gscmagic.com.example.net; the node keeps the host as typed. Neither is GSC Magic.
-	// The expression cannot refuse a non-HTTPS address either; the node refuses non-HTTPS remote URLs when it runs.
+	// A plain-HTTP remote address is upgraded to HTTPS here (the token never goes out in cleartext, even on Test);
+	// the node itself refuses non-HTTPS remote URLs when it runs. Loopback HTTP is kept for local testing.
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL:
-				'={{$credentials.endpoint.trim().replace(/\\/+$/, "").replace(/\\/(mcp|v1)$/i, "").replace(/\\/\\/mcp\\.gscmagic\\.com/i, "//api.gscmagic.com")}}',
+				'={{$credentials.endpoint.trim().replace(/^http:\\/\\/(?!(localhost|127\\.0\\.0\\.1|\\[::1\\])(:|\\/|$))/i, "https://").replace(/\\/+$/, "").replace(/\\/(mcp|v1)$/i, "").replace(/\\/\\/mcp\\.gscmagic\\.com/i, "//api.gscmagic.com")}}',
 			url: '/v1/tools',
 			method: 'GET',
 			headers: {

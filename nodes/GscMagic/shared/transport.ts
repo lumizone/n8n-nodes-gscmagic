@@ -154,7 +154,7 @@ export async function callTool(
 	const body = await send.call(
 		this,
 		'POST',
-		`/v1/tools/${encodeURIComponent(name)}`,
+		`/v1/tools/${encodeURIComponent(trimmed)}`,
 		args,
 		TOOL_CALL_TIMEOUT,
 		itemIndex,

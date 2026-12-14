@@ -26,7 +26,7 @@ test('credential has a declarative test that lists the tools from the configured
 	const request = credential.test.request;
 	assert.equal(
 		request.baseURL,
-		'={{$credentials.endpoint.trim().replace(/\\/+$/, "").replace(/\\/(mcp|v1)$/i, "").replace(/\\/\\/mcp\\.gscmagic\\.com/i, "//api.gscmagic.com")}}',
+		'={{$credentials.endpoint.trim().replace(/^http:\\/\\/(?!(localhost|127\\.0\\.0\\.1|\\[::1\\])(:|\\/|$))/i, "https://").replace(/\\/+$/, "").replace(/\\/(mcp|v1)$/i, "").replace(/\\/\\/mcp\\.gscmagic\\.com/i, "//api.gscmagic.com")}}',
 	);
 	assert.equal(request.url, '/v1/tools');
 	assert.equal(request.method, 'GET');
@@ -50,7 +50,7 @@ test('the credential test expression normalises saved URLs like the node does', 
 		consumed = step.lastIndex;
 	}
 	assert.equal(consumed, chain.length, 'the expression is only trim() and replace() calls');
-	assert.equal(replacements.length, 3);
+	assert.equal(replacements.length, 4);
 	const evaluate = ({ endpoint }: { endpoint: string }) =>
 		replacements.reduce((value, [re, text]) => value.replace(re, text), endpoint.trim());
 	for (const endpoint of [
@@ -70,6 +70,14 @@ test('the credential test expression normalises saved URLs like the node does', 
 		['https://x.example/mcp?x=1#y', 'https://x.example/mcp?x=1#y', 'https://x.example'],
 		['https://mcp.gscmagic.com.example.net/mcp', 'https://api.gscmagic.com.example.net', 'https://mcp.gscmagic.com.example.net'],
 	];
+	// A plain-HTTP remote address: the node refuses it, the test request upgrades it to HTTPS so the token never
+	// travels in cleartext. Loopback HTTP stays as typed.
+	assert.equal(evaluate({ endpoint: 'http://api.gscmagic.com' }), 'https://api.gscmagic.com');
+	assert.equal(evaluate({ endpoint: 'HTTP://evil.example/mcp' }), 'https://evil.example');
+	assert.equal(evaluate({ endpoint: 'http://localhost:8787' }), 'http://localhost:8787');
+	assert.equal(evaluate({ endpoint: 'http://[::1]:8787/' }), 'http://[::1]:8787');
+	assert.equal(evaluate({ endpoint: 'http://localhost.evil.example' }), 'https://localhost.evil.example');
+	assert.throws(() => normalizeApiUrl('http://api.gscmagic.com'));
 	for (const [endpoint, expression, node] of exceptions) {
 		assert.equal(evaluate({ endpoint }), expression, endpoint);
 		assert.equal(normalizeApiUrl(endpoint), node, endpoint);

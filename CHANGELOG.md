@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - The node now uses the GSC Magic REST API (`GET /v1/tools`, `POST /v1/tools/{name}`) instead of the MCP endpoint (JSON-RPC over Streamable HTTP). The JSON-RPC and SSE code is gone.
 - The credential field **Endpoint** is now **API URL**, with the default `https://api.gscmagic.com`. Its internal name is unchanged.
 - API errors become n8n errors with the API's message and HTTP status; rate and plan limits show `Retry-After` in the error description.
+- The credential test upgrades a plain-HTTP remote API URL to HTTPS, so clicking Test never sends the token in cleartext.
 - A successful answer the node cannot read gives a clear error without an HTTP code, and an empty tool name (or `.` / `..`) is refused before any request.
 
 ### Migration
