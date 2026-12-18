@@ -6,8 +6,8 @@ The node talks to the GSC Magic REST API (`https://api.gscmagic.com/v1`) over pl
 
 ## Features
 
-- Search performance (clicks, impressions, CTR, position) by query, page, country, device, date or hour, with filters.
-- Ready-made SEO reports: traffic drops and gains, quick wins, content decay, index health.
+- Search performance (clicks, impressions, CTR, position) by query, page, country, device, date or hour, with filters and optional `generativeAi` scope (Google AI Overviews & AI Mode).
+- Ready-made SEO & Google AI Visibility reports: AI Visibility, AI Pages, AI Growth, AI Opportunities, AI vs Overall, traffic drops and gains, quick wins, content decay, index health.
 - URL Inspection: indexed or not, canonicals, last crawl, robots state.
 - Optional PNG chart of the result as n8n binary data (`chart`).
 - Site picker that loads your Search Console properties, plus manual entry.
@@ -37,11 +37,16 @@ The credential test lists the available tools with `GET /v1/tools` (it does not 
 | Operation | GSC Magic tool | Main fields |
 | --- | --- | --- |
 | List Sites | `gsc_list_sites` | none |
-| Search Analytics | `gsc_query_analytics` | Site, Date Range (or custom dates), Dimensions, Filters, Limit, Search Type, Data State, Include Chart |
+| Search Analytics | `gsc_query_analytics` | Site, Date Range (or custom dates), Dimensions, Filters, Limit, Scope (`overall` / `generativeAi`), Search Type (incl. `webMultimodal`), Data State, Include Chart |
 | Traffic Drops | `report_traffic_drops` | Site, Date Range, Group By (page or query), Limit, Include Chart |
 | Quick Wins | `report_quick_wins` | Site, Date Range, Minimum Impressions, Limit, Include Chart |
 | Content Decay | `report_content_decay` | Site, Date Range, Minimum Clicks, Minimum Drop (%), Limit |
 | Index Health | `report_index_health` | Site, Sitemap URL (optional), Max URLs |
+| AI Visibility | `report_ai_visibility` | Site, Date Range, Options (Search Type, Country, Device, Page), Include Chart |
+| AI Pages | `report_ai_pages` | Site, Date Range, Sort By, Minimum Impressions, Limit, Options, Include Chart |
+| AI Growth | `report_ai_growth` | Site, Date Range, Limit, Options, Include Chart |
+| AI Opportunities | `report_ai_opportunities` | Site, Date Range, Minimum Impressions, Maximum CTR, Limit, Options, Include Chart |
+| AI vs Overall | `report_ai_vs_overall` | Site, Date Range, Options, Include Chart |
 | Inspect URL | `gsc_inspect_url` | Site, URL, Language Code |
 | Call Any Tool | any tool from `GET /v1/tools` | Tool, Arguments (JSON) |
 
@@ -58,8 +63,9 @@ Turn on **Split Into Items** to get one item per row instead:
 | Operation | Rows |
 | --- | --- |
 | List Sites | each property |
-| Search Analytics, Quick Wins, Content Decay | each entry of `rows` |
-| Traffic Drops | each loser and gainer, with a `direction` field (`loser` or `gainer`) |
+| Search Analytics, Quick Wins, Content Decay, AI Pages, AI Opportunities | each entry of `rows` |
+| AI Visibility | each day in `daily` |
+| Traffic Drops, AI Growth | each loser and gainer, with a `direction` field (`loser` or `gainer`) |
 | Index Health | each URL in `not_indexed` |
 | Call Any Tool | the root array, or `rows` |
 

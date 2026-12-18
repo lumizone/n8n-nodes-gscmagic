@@ -275,6 +275,38 @@ test('getTools lists the tools with GET /v1/tools, also for a saved MCP endpoint
 	]);
 });
 
+test('AI Visibility posts to /v1/tools/report_ai_visibility, splits daily rows and attaches chart', async () => {
+	const { ctx, calls } = context(
+		{
+			operation: 'aiVisibility',
+			site: 'sc-domain:example.com',
+			dateRange: 'last_28_days',
+			aiOptions: { searchType: 'web', country: 'USA' },
+			includeChart: true,
+			splitIntoItems: true,
+		},
+		() =>
+			ok(
+				{ current: { clicks: 12 }, daily: [{ date: '2026-06-01', clicks: 5 }, { date: '2026-06-02', clicks: 7 }] },
+				{ data: 'iVBORw0KGgo=', mime_type: 'image/png', alt: 'AI chart' },
+			),
+	);
+	const [out] = await run(ctx);
+	assert.equal(calls[0].method, 'POST');
+	assert.equal(calls[0].url, 'https://api.gscmagic.com/v1/tools/report_ai_visibility');
+	assert.deepEqual(calls[0].body, {
+		site: 'sc-domain:example.com',
+		range: 'last_28_days',
+		search_type: 'web',
+		country: 'USA',
+		chart: true,
+	});
+	assert.equal(out.length, 2);
+	assert.deepEqual(out[0].json, { date: '2026-06-01', clicks: 5 });
+	assert.equal(out[0].binary?.chart.mimeType, 'image/png');
+	assert.equal(out[1].binary, undefined);
+});
+
 test('siteSearch lists and filters properties', async () => {
 	const { ctx } = context({}, () => ok([{ siteUrl: 'sc-domain:b.com' }, { siteUrl: 'https://a.com/' }]));
 	assert.deepEqual(await siteSearch.call(ctx as never, 'a.com'), {

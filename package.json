@@ -1,13 +1,15 @@
 {
   "name": "n8n-nodes-gscmagic",
-  "version": "0.2.0",
-  "description": "n8n community node for GSC Magic: Google Search Console reports, traffic drops, quick wins and URL inspection",
+  "version": "0.3.0",
+  "description": "n8n community node for GSC Magic: Google Search Console reports, AI Visibility, traffic drops, quick wins and URL inspection",
   "license": "MIT",
   "homepage": "https://gscmagic.com",
   "keywords": [
     "n8n-community-node-package",
     "gscmagic",
     "google-search-console",
+    "ai-visibility",
+    "ai-overviews",
     "seo",
     "api",
     "automation"

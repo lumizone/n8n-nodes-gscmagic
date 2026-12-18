@@ -70,6 +70,46 @@ export const OPERATIONS: OperationSpec[] = [
 		chart: false,
 	},
 	{
+		value: 'aiVisibility',
+		name: 'AI Visibility',
+		action: 'Get Google AI visibility over time',
+		description: 'Daily Google AI Overviews and AI Mode clicks, impressions, CTR and prior period comparison',
+		tool: 'report_ai_visibility',
+		chart: true,
+	},
+	{
+		value: 'aiPages',
+		name: 'AI Pages',
+		action: 'Rank pages by Google AI performance',
+		description: 'Pages ranked by Google AI clicks, impressions or lowest CTR with previous-period metrics',
+		tool: 'report_ai_pages',
+		chart: true,
+	},
+	{
+		value: 'aiGrowth',
+		name: 'AI Growth',
+		action: 'Find Google AI page gains and losses',
+		description: 'Largest gains and losses in Google AI clicks by page between consecutive periods',
+		tool: 'report_ai_growth',
+		chart: true,
+	},
+	{
+		value: 'aiOpportunities',
+		name: 'AI Opportunities',
+		action: 'Find low-CTR Google AI pages',
+		description: 'High-impression Google AI pages below a CTR threshold, ranked by impressions',
+		tool: 'report_ai_opportunities',
+		chart: true,
+	},
+	{
+		value: 'aiVsOverall',
+		name: 'AI vs Overall',
+		action: 'Compare Google AI share to overall search',
+		description: 'Google AI share of overall clicks and impressions for the same search type',
+		tool: 'report_ai_vs_overall',
+		chart: true,
+	},
+	{
 		value: 'inspectUrl',
 		name: 'Inspect URL',
 		action: 'Inspect a URL in Google',
@@ -184,6 +224,24 @@ function int(value: unknown, label: string, min: number, max: number, fallback: 
 	return n;
 }
 
+function buildAiArguments(params: IDataObject, chart: Record<string, unknown>): Record<string, unknown> {
+	const options = (params.aiOptions as IDataObject | undefined) ?? {};
+	const country = String(options.country ?? '').trim();
+	if (country && !/^[A-Za-z]{3}$/.test(country)) {
+		throw new Error('Country must be a 3-letter ISO 3166-1 alpha-3 code (e.g. USA or POL)');
+	}
+	const page = String(options.page ?? '').trim();
+	return {
+		site: site(params),
+		...buildRangeArguments(params),
+		...(options.searchType ? { search_type: options.searchType } : {}),
+		...(country ? { country: country.toUpperCase() } : {}),
+		...(options.device ? { device: options.device } : {}),
+		...(page ? { page } : {}),
+		...chart,
+	};
+}
+
 /** Maps n8n node parameters to the argument object of the GSC Magic tool behind the operation. */
 export function buildToolArguments(operation: string, params: IDataObject): Record<string, unknown> {
 	const op = getOperation(operation);
@@ -195,11 +253,13 @@ export function buildToolArguments(operation: string, params: IDataObject): Reco
 			const options = (params.options as IDataObject | undefined) ?? {};
 			const dimensions = (params.dimensions as string[] | undefined) ?? [];
 			const filters = buildFilters(params);
+			const defaultDimensions = options.scope === 'generativeAi' ? ['date'] : ['query'];
 			return {
 				site: site(params),
 				...buildRangeArguments(params),
-				dimensions: dimensions.length > 0 ? dimensions : ['query'],
+				dimensions: dimensions.length > 0 ? dimensions : defaultDimensions,
 				limit: int(params.limit, 'Limit', 1, 25000, 50),
+				...(options.scope ? { scope: options.scope } : {}),
 				...(options.searchType ? { search_type: options.searchType } : {}),
 				...(options.dataState ? { data_state: options.dataState } : {}),
 				...(filters ? { filters } : {}),
@@ -243,6 +303,33 @@ export function buildToolArguments(operation: string, params: IDataObject): Reco
 				max_urls: int(params.maxUrls, 'Max URLs', 1, 200, 50),
 			};
 		}
+		case 'aiVisibility':
+		case 'aiVsOverall':
+			return buildAiArguments(params, chart);
+		case 'aiPages':
+			return {
+				...buildAiArguments(params, chart),
+				sort: String(params.sort || 'clicks'),
+				min_impressions: int(params.minImpressions, 'Minimum Impressions', 0, 100000000, 0),
+				limit: int(params.limit, 'Limit', 1, 100, 50),
+			};
+		case 'aiGrowth':
+			return {
+				...buildAiArguments(params, chart),
+				limit: int(params.limit, 'Limit', 1, 100, 50),
+			};
+		case 'aiOpportunities': {
+			const maxCtr = Number(params.maxCtr ?? 0.02);
+			if (!Number.isFinite(maxCtr) || maxCtr < 0 || maxCtr > 1) {
+				throw new Error('Maximum CTR must be a fraction between 0 and 1 (e.g. 0.02 for 2%)');
+			}
+			return {
+				...buildAiArguments(params, chart),
+				min_impressions: int(params.minImpressions, 'Minimum Impressions', 0, 100000000, 100),
+				max_ctr: maxCtr,
+				limit: int(params.limit, 'Limit', 1, 100, 50),
+			};
+		}
 		case 'inspectUrl': {
 			const url = String(params.url ?? '').trim();
 			if (!/^https?:\/\//i.test(url)) throw new Error('URL must start with http:// or https://');
@@ -270,15 +357,16 @@ function asRows(value: unknown): IDataObject[] | undefined {
 
 /**
  * Rows for "Split Into Items", or undefined when the result has no primary array.
- * The array root of List Sites, `rows` of Search Analytics / Quick Wins / Content Decay,
- * `losers` + `gainers` (tagged with `direction`) of Traffic Drops, `not_indexed` of Index Health.
+ * The array root of List Sites, `rows` of Search Analytics / Quick Wins / Content Decay / AI Pages / AI Opportunities,
+ * `daily` of AI Visibility, `losers` + `gainers` (tagged with `direction`) of Traffic Drops and AI Growth,
+ * `not_indexed` of Index Health.
  */
 export function splitRows(operation: string, data: unknown): IDataObject[] | undefined {
 	const root = asRows(data);
 	if (root) return root;
 	if (!data || typeof data !== 'object') return undefined;
 	const obj = data as IDataObject;
-	if (operation === 'trafficDrops') {
+	if (operation === 'trafficDrops' || operation === 'aiGrowth') {
 		const losers = asRows(obj.losers);
 		const gainers = asRows(obj.gainers);
 		if (!losers && !gainers) return undefined;
@@ -287,6 +375,7 @@ export function splitRows(operation: string, data: unknown): IDataObject[] | und
 			...(gainers ?? []).map((row) => ({ direction: 'gainer', ...row })),
 		];
 	}
+	if (operation === 'aiVisibility') return asRows(obj.daily);
 	if (operation === 'indexHealth') return asRows(obj.not_indexed);
 	return asRows(obj.rows);
 }

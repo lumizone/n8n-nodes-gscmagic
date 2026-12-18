@@ -2,15 +2,17 @@ import type { INodeProperties } from 'n8n-workflow';
 
 import { OPERATIONS } from './shared/operations';
 
+const AI_OPERATIONS = ['aiVisibility', 'aiPages', 'aiGrowth', 'aiOpportunities', 'aiVsOverall'];
 const SITE_OPERATIONS = [
 	'searchAnalytics',
 	'trafficDrops',
 	'quickWins',
 	'contentDecay',
 	'indexHealth',
+	...AI_OPERATIONS,
 	'inspectUrl',
 ];
-const RANGE_OPERATIONS = ['searchAnalytics', 'trafficDrops', 'quickWins', 'contentDecay'];
+const RANGE_OPERATIONS = ['searchAnalytics', 'trafficDrops', 'quickWins', 'contentDecay', ...AI_OPERATIONS];
 const CHART_OPERATIONS = OPERATIONS.filter((op) => op.chart).map((op) => op.value);
 
 const show = (...operations: string[]) => ({ show: { operation: operations } });
@@ -186,6 +188,48 @@ export const fieldProperties: INodeProperties[] = [
 		displayOptions: show('quickWins'),
 	},
 
+	// AI Visibility reports
+	{
+		displayName: 'Sort By',
+		name: 'sort',
+		type: 'options',
+		default: 'clicks',
+		description: 'How to rank Google AI pages',
+		displayOptions: show('aiPages'),
+		options: [
+			{ name: 'Clicks', value: 'clicks' },
+			{ name: 'Impressions', value: 'impressions' },
+			{ name: 'Lowest CTR', value: 'lowest_ctr' },
+		],
+	},
+	{
+		displayName: 'Minimum Impressions',
+		name: 'minImpressions',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 0,
+		description: 'Ignore pages with fewer Google AI impressions',
+		displayOptions: show('aiPages'),
+	},
+	{
+		displayName: 'Minimum Impressions',
+		name: 'minImpressions',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 100,
+		description: 'Ignore pages with fewer Google AI impressions',
+		displayOptions: show('aiOpportunities'),
+	},
+	{
+		displayName: 'Maximum CTR',
+		name: 'maxCtr',
+		type: 'number',
+		typeOptions: { minValue: 0, maxValue: 1, numberPrecision: 4 },
+		default: 0.02,
+		description: 'Only include pages below this CTR fraction (0.02 means 2%)',
+		displayOptions: show('aiOpportunities'),
+	},
+
 	// Content decay
 	{
 		displayName: 'Minimum Clicks',
@@ -274,6 +318,15 @@ export const fieldProperties: INodeProperties[] = [
 		description: 'Max number of results to return',
 		displayOptions: show('quickWins', 'contentDecay'),
 	},
+	{
+		displayName: 'Limit',
+		name: 'limit',
+		type: 'number',
+		typeOptions: { minValue: 1, maxValue: 100 },
+		default: 50,
+		description: 'Max number of results to return',
+		displayOptions: show('aiPages', 'aiGrowth', 'aiOpportunities'),
+	},
 
 	// Call any tool
 	{
@@ -329,6 +382,18 @@ export const fieldProperties: INodeProperties[] = [
 				],
 			},
 			{
+				displayName: 'Scope',
+				name: 'scope',
+				type: 'options',
+				default: 'overall',
+				description:
+					'Overall includes AI. Generative AI isolates Google AI Overviews and AI Mode (available from 2026-05-18; supports Web, Web Multimodal and Discover without Query or Search Appearance).',
+				options: [
+					{ name: 'Generative AI (AI Overviews & AI Mode)', value: 'generativeAi' },
+					{ name: 'Overall (Includes AI)', value: 'overall' },
+				],
+			},
+			{
 				displayName: 'Search Type',
 				name: 'searchType',
 				type: 'options',
@@ -340,6 +405,55 @@ export const fieldProperties: INodeProperties[] = [
 					{ name: 'News', value: 'news' },
 					{ name: 'Video', value: 'video' },
 					{ name: 'Web', value: 'web' },
+					{ name: 'Web Multimodal', value: 'webMultimodal' },
+				],
+			},
+		],
+	},
+	{
+		displayName: 'Options',
+		name: 'aiOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show(...AI_OPERATIONS),
+		options: [
+			{
+				displayName: 'Country',
+				name: 'country',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. USA or POL',
+				description: 'ISO 3166-1 alpha-3 country code',
+			},
+			{
+				displayName: 'Device',
+				name: 'device',
+				type: 'options',
+				default: 'DESKTOP',
+				options: [
+					{ name: 'Desktop', value: 'DESKTOP' },
+					{ name: 'Mobile', value: 'MOBILE' },
+					{ name: 'Tablet', value: 'TABLET' },
+				],
+			},
+			{
+				displayName: 'Page',
+				name: 'page',
+				type: 'string',
+				default: '',
+				placeholder: 'https://example.com/page',
+				description: 'Exact page URL to filter by',
+			},
+			{
+				displayName: 'Search Type',
+				name: 'searchType',
+				type: 'options',
+				default: 'web',
+				options: [
+					{ name: 'Discover', value: 'discover' },
+					{ name: 'Web', value: 'web' },
+					{ name: 'Web Multimodal', value: 'webMultimodal' },
 				],
 			},
 		],
@@ -350,7 +464,7 @@ export const fieldProperties: INodeProperties[] = [
 		type: 'boolean',
 		default: false,
 		description:
-			'Whether to output one item per row instead of one item with the whole result. Traffic Drops rows get a direction field (loser or gainer).',
-		displayOptions: { hide: { operation: ['inspectUrl'] } },
+			'Whether to output one item per row instead of one item with the whole result. Traffic Drops and AI Growth rows get a direction field (loser or gainer).',
+		displayOptions: { hide: { operation: ['inspectUrl', 'aiVsOverall'] } },
 	},
 ];

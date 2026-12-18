@@ -20,6 +20,11 @@ const PARAMETERS: Record<string, string[]> = {
 	quickWins: [...RANGE, 'minImpressions', 'limit', 'includeChart'],
 	contentDecay: [...RANGE, 'minClicks', 'minDropPct', 'limit'],
 	indexHealth: ['sitemapUrl', 'maxUrls'],
+	aiVisibility: [...RANGE, 'includeChart', 'aiOptions'],
+	aiPages: [...RANGE, 'sort', 'minImpressions', 'limit', 'includeChart', 'aiOptions'],
+	aiGrowth: [...RANGE, 'limit', 'includeChart', 'aiOptions'],
+	aiOpportunities: [...RANGE, 'minImpressions', 'maxCtr', 'limit', 'includeChart', 'aiOptions'],
+	aiVsOverall: [...RANGE, 'includeChart', 'aiOptions'],
 	inspectUrl: ['url', 'languageCode'],
 	callAnyTool: ['argumentsJson'],
 };
@@ -87,7 +92,9 @@ export class GscMagic implements INodeType {
 				const result = await callTool.call(this, toolName, args, index);
 
 				const split =
-					operation !== 'inspectUrl' && this.getNodeParameter('splitIntoItems', index, false) === true;
+					operation !== 'inspectUrl' &&
+					operation !== 'aiVsOverall' &&
+					this.getNodeParameter('splitIntoItems', index, false) === true;
 				const rows = split ? splitRows(operation, result.data) : undefined;
 				const outputs: IDataObject[] = rows ?? [
 					result.data && typeof result.data === 'object' && !Array.isArray(result.data)

@@ -20,6 +20,11 @@ test('every operation maps to the intended GSC Magic tool', () => {
 			quickWins: 'report_quick_wins',
 			contentDecay: 'report_content_decay',
 			indexHealth: 'report_index_health',
+			aiVisibility: 'report_ai_visibility',
+			aiPages: 'report_ai_pages',
+			aiGrowth: 'report_ai_growth',
+			aiOpportunities: 'report_ai_opportunities',
+			aiVsOverall: 'report_ai_vs_overall',
 			inspectUrl: 'gsc_inspect_url',
 			callAnyTool: '',
 		},
@@ -73,6 +78,19 @@ test('Search Analytics arguments carry dimensions, filters, options and chart', 
 	const minimal = buildToolArguments('searchAnalytics', { site: 'example.com', dimensions: [] });
 	assert.deepEqual(minimal, { site: 'example.com', range: 'last_28_days', dimensions: ['query'], limit: 50 });
 	assert.ok(!('chart' in minimal));
+	const aiAnalytics = buildToolArguments('searchAnalytics', {
+		site: 'example.com',
+		dimensions: [],
+		options: { scope: 'generativeAi', searchType: 'webMultimodal' },
+	});
+	assert.deepEqual(aiAnalytics, {
+		site: 'example.com',
+		range: 'last_28_days',
+		dimensions: ['date'],
+		limit: 50,
+		scope: 'generativeAi',
+		search_type: 'webMultimodal',
+	});
 });
 
 test('Search Analytics validates site, limit and filters', () => {
@@ -110,6 +128,46 @@ test('report operations map their fields and only send chart where supported', (
 	assert.throws(() => buildToolArguments('contentDecay', { site: 'a', minDropPct: 120 }), /between 0 and 100/);
 });
 
+test('AI Visibility operations map filters, thresholds, sort, limit and chart', () => {
+	assert.deepEqual(
+		buildToolArguments('aiVisibility', {
+			site: 'sc-domain:example.com',
+			dateRange: 'last_7_days',
+			aiOptions: { searchType: 'webMultimodal', country: 'pol', device: 'MOBILE', page: 'https://example.com/a' },
+			includeChart: true,
+		}),
+		{
+			site: 'sc-domain:example.com',
+			range: 'last_7_days',
+			search_type: 'webMultimodal',
+			country: 'POL',
+			device: 'MOBILE',
+			page: 'https://example.com/a',
+			chart: true,
+		},
+	);
+	assert.deepEqual(
+		buildToolArguments('aiPages', { site: 'a', sort: 'lowest_ctr', minImpressions: 50, limit: 30 }),
+		{ site: 'a', range: 'last_28_days', sort: 'lowest_ctr', min_impressions: 50, limit: 30 },
+	);
+	assert.deepEqual(
+		buildToolArguments('aiGrowth', { site: 'a', limit: 15, includeChart: true }),
+		{ site: 'a', range: 'last_28_days', limit: 15, chart: true },
+	);
+	assert.deepEqual(
+		buildToolArguments('aiOpportunities', { site: 'a', minImpressions: 200, maxCtr: 0.03, limit: 10 }),
+		{ site: 'a', range: 'last_28_days', min_impressions: 200, max_ctr: 0.03, limit: 10 },
+	);
+	assert.deepEqual(buildToolArguments('aiVsOverall', { site: 'a', aiOptions: { searchType: 'discover' } }), {
+		site: 'a',
+		range: 'last_28_days',
+		search_type: 'discover',
+	});
+	assert.throws(() => buildToolArguments('aiVisibility', { site: 'a', aiOptions: { country: 'US' } }), /3-letter ISO/);
+	assert.throws(() => buildToolArguments('aiOpportunities', { site: 'a', maxCtr: 1.5 }), /between 0 and 1/);
+	assert.throws(() => buildToolArguments('aiGrowth', { site: 'a', limit: 101 }), /Limit must be/);
+});
+
 test('Inspect URL and List Sites arguments', () => {
 	assert.deepEqual(buildToolArguments('inspectUrl', { site: 'a', url: 'https://a.com/x' }), {
 		site: 'a',
@@ -143,6 +201,22 @@ test('splitRows finds the primary array of each result shape', () => {
 		],
 	);
 	assert.deepEqual(splitRows('indexHealth', { coverage: {}, not_indexed: [{ url: 'u' }] }), [{ url: 'u' }]);
+	assert.deepEqual(splitRows('aiVisibility', { daily: [{ date: '2026-06-01', clicks: 5 }] }), [
+		{ date: '2026-06-01', clicks: 5 },
+	]);
+	assert.deepEqual(splitRows('aiPages', { rows: [{ page: 'https://a.com/', clicks: 9 }] }), [
+		{ page: 'https://a.com/', clicks: 9 },
+	]);
+	assert.deepEqual(
+		splitRows('aiGrowth', { losers: [{ page: 'a', clicks_delta: -5 }], gainers: [{ page: 'b', clicks_delta: 8 }] }),
+		[
+			{ direction: 'loser', page: 'a', clicks_delta: -5 },
+			{ direction: 'gainer', page: 'b', clicks_delta: 8 },
+		],
+	);
+	assert.deepEqual(splitRows('aiOpportunities', { rows: [{ page: 'https://a.com/low', impressions: 500 }] }), [
+		{ page: 'https://a.com/low', impressions: 500 },
+	]);
 	assert.equal(splitRows('callAnyTool', { ok: true }), undefined);
 	assert.equal(splitRows('callAnyTool', null), undefined);
 });

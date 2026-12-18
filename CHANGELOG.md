@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.3.0 - 2026-12-18
+
+### Added
+
+- Five Google AI Visibility operations (all read-only, with optional PNG charts and filters for Search Type, Country, Device and Page):
+  - **AI Visibility** (`report_ai_visibility`) — daily Google AI Overviews and AI Mode trend and period totals (Split Into Items emits `daily` rows).
+  - **AI Pages** (`report_ai_pages`) — pages ranked by Google AI clicks, impressions or lowest CTR.
+  - **AI Growth** (`report_ai_growth`) — largest page-level click gainers and losers between consecutive periods (Split Into Items emits losers and gainers with a `direction` field).
+  - **AI Opportunities** (`report_ai_opportunities`) — high-impression Google AI pages below a configurable CTR threshold.
+  - **AI vs Overall** (`report_ai_vs_overall`) — Google AI share of overall clicks and impressions for the same search type.
+- **Search Analytics** now supports **Scope** (`overall` or `generativeAi`) and **Web Multimodal** (`webMultimodal`) search type under Options. When `Scope` is `generativeAi` and no dimensions are set, the default dimension switches to `date`.
+
 ## 0.2.0 - 2026-12-14
 
 ### Changed

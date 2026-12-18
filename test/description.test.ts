@@ -89,7 +89,21 @@ test('node is a usable AI tool and exposes exactly the reviewed operations', () 
 	const operation = node.description.properties.find((p) => p.name === 'operation');
 	assert.deepEqual(
 		(operation?.options ?? []).map((o) => ('value' in o ? o.value : null)),
-		['listSites', 'searchAnalytics', 'trafficDrops', 'quickWins', 'contentDecay', 'indexHealth', 'inspectUrl', 'callAnyTool'],
+		[
+			'listSites',
+			'searchAnalytics',
+			'trafficDrops',
+			'quickWins',
+			'contentDecay',
+			'indexHealth',
+			'aiVisibility',
+			'aiPages',
+			'aiGrowth',
+			'aiOpportunities',
+			'aiVsOverall',
+			'inspectUrl',
+			'callAnyTool',
+		],
 	);
 });
 
@@ -97,7 +111,16 @@ test('node offers site search, tool list and Include Chart only where the tools 
 	assert.ok(node.methods.listSearch.siteSearch);
 	assert.ok(node.methods.loadOptions.getTools);
 	const chart = node.description.properties.find((p) => p.name === 'includeChart');
-	assert.deepEqual(chart?.displayOptions?.show?.operation, ['searchAnalytics', 'trafficDrops', 'quickWins']);
+	assert.deepEqual(chart?.displayOptions?.show?.operation, [
+		'searchAnalytics',
+		'trafficDrops',
+		'quickWins',
+		'aiVisibility',
+		'aiPages',
+		'aiGrowth',
+		'aiOpportunities',
+		'aiVsOverall',
+	]);
 	assert.equal(chart?.default, false);
 	const split = node.description.properties.find((p) => p.name === 'splitIntoItems');
 	assert.equal(split?.default, false);
